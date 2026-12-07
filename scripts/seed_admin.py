@@ -1,3 +1,5 @@
+import os
+
 from sqlalchemy import select
 
 from app.core.database import SessionLocal
@@ -6,16 +8,19 @@ from app.models.user import User
 
 
 def main():
+    email = os.environ.get("ADMIN_EMAIL", "admin@college.edu")
+    password = os.environ.get("ADMIN_PASSWORD", "")
+    if len(password) < 12:
+        raise SystemExit("Set ADMIN_PASSWORD (at least 12 characters) first")
     db = SessionLocal()
     try:
-        existing = db.scalar(select(User).where(User.email == "admin@college.edu"))
-        if existing:
+        if db.scalar(select(User).where(User.email == email)):
             print("Admin already exists")
             return
         db.add(
             User(
-                email="admin@college.edu",
-                hashed_password=hash_password("admin123"),
+                email=email,
+                hashed_password=hash_password(password),
                 role="admin",
                 is_active=True,
             )
