@@ -1,110 +1,352 @@
-![Tests](https://github.com/SDFDW/attendance-api/actions/workflows/ci.yml/badge.svg)
+# CampusTrack – Attendance Management API
 
-# Attendance API
+A backend REST API built with **Python and FastAPI** to simplify college attendance management. It enables administrators to manage students, faculty, courses and enrollments, while faculty can record attendance and students can track their attendance percentage course-wise.
 
-A backend API for tracking college attendance. Colleges often track attendance on paper or in spreadsheets, so students learn their percentage too late. This API lets faculty mark attendance per class session, lets students see their percentage per course, and gives faculty and admin a list of students below the 75% rule.
+The system also identifies students whose attendance falls below the mandatory **75% threshold**.
 
-## Features
+## Key Features
 
-- JWT login with three roles: **admin**, **faculty** and **student**
-- Admin manages faculty, students, courses and enrollments
-- Faculty create class sessions and mark attendance for **their own courses only**
-- Students see their own attendance percentage per course
-- Faculty (own courses) and admin (all courses) get a list of students below 75%
-- Passwords are stored as bcrypt hashes; secrets are read from environment variables
-- 13 automated tests, run on every push with GitHub Actions
+- **JWT Authentication:** Secure login with role-based access for admin, faculty and students.
+- **Admin Management:** Create and manage faculty, students, courses and student enrollments.
+- **Attendance Management:** Faculty can create class sessions and mark attendance for their assigned courses.
+- **Course Ownership:** Faculty can only manage attendance for courses they teach.
+- **Student Reports:** Students can view their own attendance percentage for each enrolled course.
+- **Low Attendance Reports:** Faculty can view students below 75% in their courses, while administrators can view reports across all courses.
+- **Secure Password Storage:** Passwords are stored as bcrypt hashes.
+- **Environment-based Configuration:** Sensitive credentials and application secrets are loaded through environment variables.
+- **Automated Testing:** 13 automated tests using pytest.
+- **Continuous Integration:** GitHub Actions runs automated tests on every push.
 
-## Tech stack
+## Technology Stack
 
-Python, FastAPI, Pydantic, PostgreSQL, SQLAlchemy, Alembic, pytest, Docker, Docker Compose, GitHub Actions, AWS EC2
-
-## API overview
-
-Interactive docs are served at `/docs` (Swagger).
-
-| Method and path | Who can use it | What it does |
-|---|---|---|
-| `GET /health` | Anyone | Health check |
-| `POST /auth/login` | Anyone | Log in and receive a JWT |
-| `GET /auth/me` | Logged-in users | Show the current user and role |
-| `POST` / `GET /admin/faculty` | Admin | Create and list faculty |
-| `POST` / `GET /admin/students` | Admin | Create and list students |
-| `POST` / `GET /admin/courses` | Admin | Create and list courses |
-| `POST /admin/enrollments` | Admin | Enroll a student in a course |
-| `POST /attendance/sessions` | Faculty (own course) | Create a class session |
-| `POST /attendance/sessions/{id}/mark` | Faculty (own course) | Mark attendance for enrolled students |
-| `GET /reports/my-attendance` | Student | Own percentage per course |
-| `GET /reports/below-threshold` | Faculty, admin | Students below the threshold (default 75%) |
-
-Business rules enforced by the API:
-
-- A faculty member can only create sessions and mark attendance for courses they teach
-- Only students enrolled in the course can be marked
-- One session per course per date; marking a session again updates the records
-- A student, course or email cannot be created twice
-- Exactly 75% is **not** flagged; only strictly below the threshold is
-
-## Project structure
-
-```
-app/
-  core/          settings, database session, password and token helpers
-  models/        SQLAlchemy tables
-  schemas/       Pydantic request and response shapes
-  routers/       auth, admin, attendance, reports
-  dependencies.py   current-user and role checks
-  main.py
-alembic/         database migrations
-scripts/         seed_admin.py (creates the first admin)
-tests/           pytest tests
-.github/workflows/ci.yml   runs the tests on every push
-Dockerfile
-docker-compose.yml
-```
-
-## Configuration
-
-Create a `.env` file in the project root (it is ignored by Git). Never commit it.
-
-| Variable | Purpose |
+| Category | Technologies |
 |---|---|
-| `DATABASE_URL` | Database connection, used when running outside Docker |
-| `SECRET_KEY` | Signs login tokens |
-| `POSTGRES_PASSWORD` | Password for the database container |
-| `ADMIN_PASSWORD` | Password for the first admin (at least 12 characters) |
+| Programming Language | Python |
+| Backend Framework | FastAPI |
+| Data Validation | Pydantic |
+| Database | PostgreSQL |
+| ORM | SQLAlchemy |
+| Database Migrations | Alembic |
+| Authentication | JWT |
+| Password Hashing | bcrypt |
+| Testing | pytest |
+| Containerization | Docker, Docker Compose |
+| CI/CD | GitHub Actions |
+| Cloud Deployment | AWS EC2 |
+| Container Registry | Amazon ECR |
 
-Generate random values with:
+## System Architecture
 
+The application follows a containerized backend architecture.
+
+```text
+       Developer
+           |
+           v
+       GitHub
+           |
+           v
+      Docker Image
+           |
+           v
+       Amazon ECR
+           |
+           v
+        AWS EC2
+           |
+           v
+     Docker Compose
+           |
+      +----+----+
+      |         |
+      v         v
+   FastAPI   PostgreSQL
+      |
+      v
+   REST API
+      |
+      v
+ Swagger UI (/docs)
 ```
+
+## API Documentation
+
+Interactive API documentation is available through FastAPI Swagger UI.
+
+**Swagger URL:**
+
+`http://YOUR_EC2_PUBLIC_IP:8000/docs`
+
+Replace `YOUR_EC2_PUBLIC_IP` with the current public IP of the EC2 instance.
+
+### API Endpoints
+
+| Method | Endpoint | Access | Description |
+|---|---|---|---|
+| GET | `/health` | Public | Check API health |
+| POST | `/auth/login` | Public | Authenticate and receive JWT |
+| GET | `/auth/me` | Authenticated | Get current user details |
+| POST | `/admin/faculty` | Admin | Create faculty |
+| GET | `/admin/faculty` | Admin | List faculty |
+| POST | `/admin/students` | Admin | Create student |
+| GET | `/admin/students` | Admin | List students |
+| POST | `/admin/courses` | Admin | Create course |
+| GET | `/admin/courses` | Admin | List courses |
+| POST | `/admin/enrollments` | Admin | Enroll students in courses |
+| POST | `/attendance/sessions` | Faculty | Create class session |
+| POST | `/attendance/sessions/{id}/mark` | Faculty | Mark attendance |
+| GET | `/reports/my-attendance` | Student | View personal attendance |
+| GET | `/reports/below-threshold` | Faculty, Admin | View students below attendance threshold |
+
+## User Roles and Permissions
+
+### 1. Administrator
+- Create and manage faculty accounts.
+- Create and manage student accounts.
+- Create and manage courses.
+- Enroll students in courses.
+- View low-attendance reports across all courses.
+
+### 2. Faculty
+- Create class sessions for assigned courses.
+- Mark attendance for enrolled students.
+- View students below the 75% attendance threshold in their own courses.
+
+### 3. Student
+- Log in securely.
+- View personal attendance percentage.
+- Check attendance course-wise.
+
+## Business Rules
+
+The API enforces the following rules:
+
+1. Faculty members can only create sessions for their assigned courses.
+2. Faculty members can only mark attendance for their own courses.
+3. Only students enrolled in a course can be marked for attendance.
+4. Only one session per course per date is allowed.
+5. Updating attendance for an existing session updates its records.
+6. Duplicate students, courses and email addresses are not allowed.
+7. Students with exactly 75% attendance are not flagged.
+8. Only students with attendance strictly below the configured threshold are included in low-attendance reports.
+
+## Project Structure
+
+```text
+attendance-api/
+│
+├── app/
+│   ├── core/
+│   │   ├── settings.py
+│   │   ├── database.py
+│   │   ├── security.py
+│   │   └── ...
+│   │
+│   ├── models/
+│   ├── schemas/
+│   ├── routers/
+│   │   ├── auth.py
+│   │   ├── admin.py
+│   │   ├── attendance.py
+│   │   └── reports.py
+│   │
+│   ├── dependencies.py
+│   └── main.py
+│
+├── alembic/
+├── scripts/
+│   └── seed_admin.py
+│
+├── tests/
+├── .github/
+│   └── workflows/
+│       └── ci.yml
+│
+├── Dockerfile
+├── docker-compose.yml
+├── requirements.txt
+├── .dockerignore
+├── .gitignore
+└── README.md
+```
+
+## Local Setup and Installation
+
+### Prerequisites
+
+Install the following:
+
+- Python 3.11 or later (use a version compatible with the project dependencies).
+- Docker Desktop
+- Git
+- PostgreSQL (only if running tests outside Docker)
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/SDFDW/attendance-api.git
+
+cd attendance-api
+```
+
+### 2. Configure environment variables
+
+Create a `.env` file in the project root.
+
+```env
+DATABASE_URL=postgresql+psycopg://attendance:YOUR_DB_PASSWORD@db:5432/attendance
+
+SECRET_KEY=YOUR_RANDOM_SECRET_KEY
+
+POSTGRES_USER=attendance
+POSTGRES_PASSWORD=YOUR_DB_PASSWORD
+POSTGRES_DB=attendance
+
+ADMIN_PASSWORD=YOUR_ADMIN_PASSWORD
+```
+
+Generate a secure secret key using Python:
+
+```bash
 python -c "import secrets; print(secrets.token_hex(32))"
 ```
 
-## Run with Docker
+**Important:** Never upload your actual `.env` file, database passwords, JWT secrets or administrator credentials to GitHub.
 
-1. Create `.env` as described above.
-2. Start the app and database: `docker compose up --build -d`
-3. Create the first admin (default email `admin@college.edu`): `docker compose exec api python -m scripts.seed_admin`
-4. Open `http://127.0.0.1:8000/docs`
+### 3. Start the application
 
-Database tables are created automatically on start with Alembic migrations.
+Build and start the API and PostgreSQL containers:
 
-## Run the tests
-
-The tests use a separate PostgreSQL database named `attendance_test`. Start PostgreSQL, create that database, install the packages and run:
-
+```bash
+docker compose up --build -d
 ```
+
+### 4. Create the first administrator
+
+```bash
+docker compose exec api python -m scripts.seed_admin
+```
+
+Default administrator email:
+
+```text
+admin@college.edu
+```
+
+Use the administrator password configured in your `.env` file.
+
+### 5. Access Swagger documentation
+
+Open:
+
+```text
+http://127.0.0.1:8000/docs
+```
+
+You can explore endpoints, authenticate and test API requests through Swagger UI.
+
+## Running Automated Tests
+
+The project includes 13 automated tests covering authentication, authorization, attendance management and business rules.
+
+The tests use a separate PostgreSQL database named `attendance_test`.
+
+Install dependencies:
+
+```bash
 pip install -r requirements.txt
+```
+
+Run the test suite:
+
+```bash
 python -m pytest -q
 ```
 
-The tests cover login and roles, attendance marking, ownership and duplicate rules, and the percentage maths (including exactly 75%).
+## Continuous Integration
 
-## Deployment
+GitHub Actions is configured to run automated tests whenever code is pushed to the repository.
 
-The API has been deployed on an AWS EC2 instance (Ubuntu, t3.micro) with Docker Compose.
+Workflow location:
 
-- Secrets live in a server-only `.env` file
-- The database port is not exposed
-- Security group rules limit access to known IP addresses
-- Migrations run automatically when the API container starts
+```text
+.github/workflows/ci.yml
+```
 
+This helps identify errors before changes are merged into the project.
+
+## AWS Deployment
+
+The application is deployed on **Amazon EC2** using Docker Compose.
+
+### Deployment Details
+
+| Component | Configuration |
+|---|---|
+| Cloud Provider | AWS |
+| Compute Service | Amazon EC2 |
+| Instance Type | t3.micro |
+| Operating System | Amazon Linux 2023 |
+| Container Registry | Amazon ECR |
+| Containerization | Docker |
+| Orchestration | Docker Compose |
+| Backend | FastAPI |
+| Database | PostgreSQL |
+| Application Port | 8000 |
+| AWS Region | ap-southeast-2 |
+
+### Deployment Process
+
+1. Build the Docker image locally.
+2. Create and configure an Amazon ECR repository.
+3. Authenticate Docker with Amazon ECR.
+4. Push the application image to ECR.
+5. Launch an EC2 instance.
+6. Configure the EC2 IAM role for ECR image access.
+7. Install and configure Docker on EC2.
+8. Pull the application image from ECR.
+9. Configure environment variables on the EC2 instance.
+10. Start the API and database using Docker Compose.
+11. Verify the deployed API using Swagger documentation.
+
+### Deployment Security
+
+- Application secrets are stored in a server-side `.env` file.
+- The PostgreSQL database port is not publicly exposed.
+- EC2 uses an IAM role for accessing Amazon ECR.
+- SSH access should be restricted to trusted IP addresses.
+- Production deployment should use HTTPS through a reverse proxy or load balancer.
+
+## Screenshots
+
+Screenshots of the following can be added here:
+
+- Swagger API documentation.
+- Successful administrator login.
+- JWT authentication.
+- Student attendance report.
+- Faculty attendance marking.
+- Below-75% attendance report.
+- AWS EC2 deployment.
+- GitHub Actions test results.
+
+## Future Improvements
+
+- Frontend dashboard for administrators, faculty and students.
+- Email notifications for students below 75% attendance.
+- Attendance analytics and graphical reports.
+- Export attendance reports to Excel and PDF.
+- HTTPS configuration with a custom domain.
+- Improved deployment automation.
+
+## Author
+
+**Aditya Jadhav**
+
+GitHub: https://github.com/SDFDW
+
+---
+
+**Project:** CampusTrack – Attendance Management API
+
+**Built with:** Python, FastAPI, PostgreSQL, Docker and AWS EC2.
