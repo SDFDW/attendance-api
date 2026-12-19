@@ -317,19 +317,6 @@ The application is deployed on **Amazon EC2** using Docker Compose.
 - SSH access should be restricted to trusted IP addresses.
 - Production deployment should use HTTPS through a reverse proxy or load balancer.
 
-## Screenshots
-
-Screenshots of the following can be added here:
-
-- Swagger API documentation.
-- Successful administrator login.
-- JWT authentication.
-- Student attendance report.
-- Faculty attendance marking.
-- Below-75% attendance report.
-- AWS EC2 deployment.
-- GitHub Actions test results.
-
 ## Future Improvements
 
 - Frontend dashboard for administrators, faculty and students.
