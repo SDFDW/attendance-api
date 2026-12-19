@@ -108,9 +108,3 @@ The API has been deployed on an AWS EC2 instance (Ubuntu, t3.micro) with Docker 
 - Security group rules limit access to known IP addresses
 - Migrations run automatically when the API container starts
 
-## Limitations and next steps
-
-- No HTTPS yet (needs a domain and a reverse proxy such as Caddy)
-- No timetable endpoints, and no update or delete endpoints for admin records
-- No endpoint for admin password resets (done manually with a script)
-- No database backups or automated deployment
